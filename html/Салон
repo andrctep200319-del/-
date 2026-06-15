@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>АвтоСалон</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚗 АвтоСалон</h1>
+            <div id="authBlock">
+                <span id="userName">Гость</span>
+                <button onclick="showLoginDialog()">Вход</button>
+                <button onclick="logout()" id="logoutBtn" style="display:none">Выход</button>
+            </div>
+        </header>
+
+        <nav>
+            <button class="active" onclick="showTab('catalog')">Каталог</button>
+            <button onclick="showTab('service')">Сервис</button>
+            <button onclick="showTab('tradein')">Trade-in</button>
+            <button onclick="showTab('profile')">Профиль</button>
+            <button onclick="showTab('admin')" id="adminBtn" style="display:none">Админ</button>
+        </nav>
+
+        <!-- Каталог -->
+        <div id="catalogTab" class="tab active">
+            <div class="filters">
+                <input type="text" id="search" placeholder="Поиск" onkeyup="filterCars()">
+                <select id="brandFilter" onchange="filterCars()">
+                    <option value="">Все марки</option>
+                    <option value="Toyota">Toyota</option>
+                    <option value="BMW">BMW</option>
+                    <option value="Kia">Kia</option>
+                </select>
+            </div>
+            <div id="carsList"></div>
+        </div>
+
+        <!-- Сервис -->
+        <div id="serviceTab" class="tab">
+            <h2>Запись на ТО</h2>
+            <form onsubmit="addServiceRecord(event)">
+                <input type="text" id="carModel" placeholder="Модель" required>
+                <input type="text" id="vin" placeholder="VIN" required>
+                <select id="serviceType">
+                    <option>ТО-1</option>
+                    <option>ТО-2</option>
+                    <option>Ремонт</option>
+                </select>
+                <input type="date" id="date" required>
+                <button type="submit">Записаться</button>
+            </form>
+            <h3>Мои записи</h3>
+            <ul id="recordsList"></ul>
+        </div>
+
+        <!-- Trade-in -->
+        <div id="tradeinTab" class="tab">
+            <h2>Оценка авто</h2>
+            <form onsubmit="evaluateCar(event)">
+                <input type="text" id="tradeBrand" placeholder="Марка" required>
+                <input type="text" id="tradeModel" placeholder="Модель" required>
+                <input type="number" id="year" placeholder="Год" required>
+                <input type="number" id="mileage" placeholder="Пробег" required>
+                <button type="submit">Оценить</button>
+            </form>
+            <div id="result"></div>
+        </div>
+
+        <!-- Профиль -->
+        <div id="profileTab" class="tab">
+            <h2>Личный кабинет</h2>
+            <div id="profileInfo"></div>
+            <div id="favorites"></div>
+        </div>
+
+        <!-- Админка -->
+        <div id="adminTab" class="tab">
+            <h2>Добавить авто</h2>
+            <form onsubmit="addCar(event)">
+                <input type="text" id="brand" placeholder="Марка" required>
+                <input type="text" id="model" placeholder="Модель" required>
+                <input type="number" id="price" placeholder="Цена" required>
+                <input type="number" id="yearCar" placeholder="Год" required>
+                <button type="submit">Добавить</button>
+            </form>
+            <h3>Заявки клиентов</h3>
+            <div id="allRequests"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
