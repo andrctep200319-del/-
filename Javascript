@@ -1,0 +1,195 @@
+// Данные
+let cars = [
+    {id:1, brand:"Toyota", model:"Camry", price:3200000, year:2023},
+    {id:2, brand:"BMW", model:"X5", price:6200000, year:2024},
+    {id:3, brand:"Kia", model:"Sportage", price:2800000, year:2023}
+];
+
+let currentUser = null;
+let services = [];
+
+// Инициализация
+function init() {
+    loadData();
+    renderCars();
+    updateUI();
+}
+
+// Сохранение
+function saveData() {
+    localStorage.setItem('cars', JSON.stringify(cars));
+    localStorage.setItem('services', JSON.stringify(services));
+    if(currentUser) localStorage.setItem('user', JSON.stringify(currentUser));
+}
+
+function loadData() {
+    let saved = localStorage.getItem('cars');
+    if(saved) cars = JSON.parse(saved);
+    saved = localStorage.getItem('services');
+    if(saved) services = JSON.parse(saved);
+    saved = localStorage.getItem('user');
+    if(saved) currentUser = JSON.parse(saved);
+}
+
+// Отображение каталога
+function renderCars() {
+    let search = document.getElementById('search')?.value.toLowerCase() || '';
+    let brand = document.getElementById('brandFilter')?.value || '';
+    let filtered = cars.filter(c => 
+        (brand === '' || c.brand === brand) &&
+        (c.brand.toLowerCase().includes(search) || c.model.toLowerCase().includes(search))
+    );
+    
+    let html = filtered.map(c => `
+        <div class="car-card">
+            <div>
+                <strong>${c.brand} ${c.model}</strong><br>
+                ${c.year} г. • ${c.price.toLocaleString()} ₽
+            </div>
+            <div>
+                <button onclick="testDrive(${c.id})">Тест-драйв</button>
+                <button onclick="addFavorite(${c.id})">❤️</button>
+            </div>
+        </div>
+    `).join('');
+    document.getElementById('carsList').innerHTML = html || '<p>Авто не найдены</p>';
+}
+
+// Тест-драйв
+function testDrive(carId) {
+    if(!currentUser) { alert('Войдите в систему'); return; }
+    let car = cars.find(c => c.id === carId);
+    alert(`Заявка на тест-драйв ${car.brand} ${car.model} отправлена`);
+}
+
+// Избранное
+function addFavorite(carId) {
+    if(!currentUser) { alert('Войдите в систему'); return; }
+    let favs = JSON.parse(localStorage.getItem(`fav_${currentUser.name}`)) || [];
+    if(!favs.includes(carId)) favs.push(carId);
+    localStorage.setItem(`fav_${currentUser.name}`, JSON.stringify(favs));
+    alert('Добавлено в избранное');
+}
+
+// Запись на сервис
+function addServiceRecord(event) {
+    event.preventDefault();
+    if(!currentUser) { alert('Войдите в систему'); return; }
+    services.push({
+        model: document.getElementById('carModel').value,
+        vin: document.getElementById('vin').value,
+        type: document.getElementById('serviceType').value,
+        date: document.getElementById('date').value,
+        user: currentUser.name
+    });
+    saveData();
+    renderServices();
+    alert('Запись добавлена');
+    event.target.reset();
+}
+
+function renderServices() {
+    let list = document.getElementById('recordsList');
+    if(!currentUser) { list.innerHTML = '<li>Войдите в систему</li>'; return; }
+    let userServices = services.filter(s => s.user === currentUser.name);
+    list.innerHTML = userServices.map(s => `<li>${s.model} - ${s.type} - ${s.date}</li>`).join('');
+}
+
+// Trade-in оценка
+function evaluateCar(event) {
+    event.preventDefault();
+    let year = parseInt(document.getElementById('year').value);
+    let mileage = parseInt(document.getElementById('mileage').value);
+    let value = 1000000 - (2026 - year) * 50000 - Math.floor(mileage / 10);
+    value = Math.max(300000, Math.min(value, 2000000));
+    document.getElementById('result').innerHTML = `<h3>Оценка: ${value.toLocaleString()} ₽</h3>`;
+}
+
+// Админка
+function addCar(event) {
+    event.preventDefault();
+    if(!currentUser || currentUser.role !== 'admin') { alert('Нет прав'); return; }
+    let newCar = {
+        id: cars.length + 1,
+        brand: document.getElementById('brand').value,
+        model: document.getElementById('model').value,
+        price: parseInt(document.getElementById('price').value),
+        year: parseInt(document.getElementById('yearCar').value)
+    };
+    cars.push(newCar);
+    saveData();
+    renderCars();
+    alert('Авто добавлено');
+    event.target.reset();
+}
+
+// Авторизация
+function showLoginDialog() {
+    let login = prompt('Логин:');
+    let pass = prompt('Пароль:');
+    if(login === 'admin' && pass === 'admin123') {
+        currentUser = {name:'Админ', role:'admin'};
+    } else if(login === 'user' && pass === '123') {
+        currentUser = {name:'Пользователь', role:'user'};
+    } else {
+        alert('Ошибка');
+        return;
+    }
+    saveData();
+    updateUI();
+}
+
+function logout() {
+    currentUser = null;
+    localStorage.removeItem('user');
+    updateUI();
+}
+
+function updateUI() {
+    let userNameSpan = document.getElementById('userName');
+    let logoutBtn = document.getElementById('logoutBtn');
+    let adminBtn = document.getElementById('adminBtn');
+    
+    if(currentUser) {
+        userNameSpan.textContent = currentUser.name;
+        logoutBtn.style.display = 'inline-block';
+        if(currentUser.role === 'admin') adminBtn.style.display = 'inline-block';
+    } else {
+        userNameSpan.textContent = 'Гость';
+        logoutBtn.style.display = 'none';
+        adminBtn.style.display = 'none';
+    }
+    renderServices();
+    if(document.querySelector('.tab.active').id === 'profileTab') showProfile();
+}
+
+function showProfile() {
+    let profileDiv = document.getElementById('profileInfo');
+    let favDiv = document.getElementById('favorites');
+    if(!currentUser) {
+        profileDiv.innerHTML = '<p>Войдите в систему</p>';
+        favDiv.innerHTML = '';
+        return;
+    }
+    profileDiv.innerHTML = `<p>Добро пожаловать, ${currentUser.name}!</p>`;
+    let favs = JSON.parse(localStorage.getItem(`fav_${currentUser.name}`)) || [];
+    let favCars = cars.filter(c => favs.includes(c.id));
+    favDiv.innerHTML = `<h3>Избранное (${favCars.length})</h3>` + 
+        favCars.map(c => `<p>${c.brand} ${c.model}</p>`).join('');
+}
+
+function showTab(tabName) {
+    document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(tabName + 'Tab').classList.add('active');
+    event.target.classList.add('active');
+    if(tabName === 'profile') showProfile();
+    if(tabName === 'admin' && currentUser?.role === 'admin') {
+        let requests = services.map(s => `<li>${s.user}: ${s.model} - ${s.date}</li>`).join('');
+        document.getElementById('allRequests').innerHTML = `<ul>${requests}</ul>`;
+    }
+}
+
+function filterCars() { renderCars(); }
+
+init();
